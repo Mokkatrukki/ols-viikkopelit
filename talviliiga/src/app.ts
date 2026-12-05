@@ -467,11 +467,7 @@ async function handleTeam(req: Request, teamName: string, url: URL): Promise<Res
   }, req);
 }
 
-async function handleBaseTeam(req: Request, name: string): Promise<Response> {
-  const baseUrl = getBaseUrl(req);
-  const bt = baseTeams.find(b => b.name === name);
-  if (!bt) return new Response('Not found', { status: 404 });
-
+function baseTeamSummary(bt: BaseTeam) {
   const active = teamsOnDate(activeDate());
   const subteams = bt.subteams.filter(sub => active.has(teamKey(sub))).map(sub => {
     const next = teamSections(sub, false)[0] ?? null;
@@ -481,6 +477,44 @@ async function handleBaseTeam(req: Request, name: string): Promise<Response> {
   const onNext = subteams.filter(s => s.next?.date === nextDate && s.next.games.length);
   const first = onNext.map(s => s.next!.firstTime!).sort()[0] ?? null;
   const lastEnd = onNext.map(s => s.next!.lastEnd).filter(Boolean).sort().pop() ?? null;
+  return { subteams, nextDate, onNext, first, lastEnd };
+}
+
+// Front-page favourites: a short "next game day" summary for each saved name
+// (base team or single team). Names that no longer exist come back found:false.
+function favoriteSummary(name: string) {
+  const bt = baseTeams.find(b => b.name === name);
+  if (bt) {
+    const { subteams, nextDate, onNext } = baseTeamSummary(bt);
+    const sec = subteams.find(s => s.next?.date === nextDate)?.next ?? null;
+    return {
+      name, found: true, url: `/base-team/${encodeURIComponent(bt.name)}`,
+      date: nextDate ? formatDate(nextDate) : null,
+      location: sec?.location ?? null,
+      times: onNext.map(s => ({ label: s.suffix, first: s.next!.firstTime, lastEnd: s.next!.lastEnd })),
+      published: onNext.length > 0,
+    };
+  }
+  const info = teams.get(teamKey(name));
+  if (info) {
+    const next = teamSections(info.name, false)[0] ?? null;
+    return {
+      name: info.name, found: true, url: `/team/${encodeURIComponent(info.name)}`,
+      date: next ? formatDate(next.date) : null,
+      location: next?.location ?? null,
+      times: next?.games.length ? [{ label: '', first: next.firstTime, lastEnd: next.lastEnd }] : [],
+      published: !!next?.games.length,
+    };
+  }
+  return { name, found: false, url: null, date: null, location: null, times: [], published: false };
+}
+
+async function handleBaseTeam(req: Request, name: string): Promise<Response> {
+  const baseUrl = getBaseUrl(req);
+  const bt = baseTeams.find(b => b.name === name);
+  if (!bt) return new Response('Not found', { status: 404 });
+
+  const { subteams, nextDate, onNext, first, lastEnd } = baseTeamSummary(bt);
   const times = onNext.map(s => `${s.suffix} ${s.next!.firstTime}`).join(', ');
 
   return render('base_team_portal.ejs', {
@@ -553,7 +587,7 @@ const server = Bun.serve({
     const p = url.pathname;
 
     if (p === '/health') return Response.json({ status: 'UP', games: gamesData?.games.length ?? 0 });
-    if (p.startsWith('/images/') || p.startsWith('/css/') || p === '/favicon.ico') return handleStatic(p);
+    if (p.startsWith('/images/') || p.startsWith('/css/') || p.startsWith('/js/') || p === '/favicon.ico') return handleStatic(p);
 
     const ip = req.headers.get('x-forwarded-for')?.split(',')[0] ?? 'unknown';
     console.log(`${req.method} ${p} - ${ip}`);
@@ -563,6 +597,10 @@ const server = Bun.serve({
       return Response.json(result, { status: result.ok ? 200 : 500 });
     }
     if (p === '/admin') return handleAdmin(req);
+    if (p === '/api/favorites') {
+      const names = url.searchParams.getAll('n').slice(0, 10);
+      return Response.json(names.map(favoriteSummary), { headers: { 'Cache-Control': 'no-store' } });
+    }
 
     maybeRefreshInBackground();
 

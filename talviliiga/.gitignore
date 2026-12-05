@@ -1,5 +1,7 @@
 node_modules/
 data/games.json
+data/tervarit.json
+data/ols.json
 data/stats.json
 data/*.xlsx
 .env
