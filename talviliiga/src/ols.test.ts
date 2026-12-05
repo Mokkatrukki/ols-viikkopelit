@@ -78,3 +78,22 @@ describe('schedule PDF (last season format)', async () => {
     expect(g.gameType).toBe('3v3');
   });
 });
+
+describe('schedule PDF (2026-12-05: two blocks per row, hyphen in team name)', async () => {
+  const buf = new Uint8Array(await Bun.file(`${FIX}/ols-pdf/Talviliiga051226b.pdf`).arrayBuffer());
+  const r = await parseOlsPdf(buf, { date: '2026-12-05', location: page.location, series: page.series });
+
+  test('no unreadable games', () => {
+    expect(r.warnings.filter(w => w.includes('ei saatu luettua'))).toEqual([]);
+    expect(r.games.length).toBe(144);
+  });
+  test('"Ii - Futis 2017" is one team', () => {
+    const g = r.games.filter(g => g.team1 === 'Ii - Futis 2017' || g.team2 === 'Ii - Futis 2017');
+    expect(g.length).toBe(4);
+    expect(g.some(x => x.time === '17:45' && x.team2 === 'OLS Kreikka 17 PAOK')).toBe(true);
+  });
+  test('right-hand block uses its own time column', () => {
+    const g = r.games.find(g => g.team1 === 'OsPa P20 Sininen' && g.field === 'Kenttä 1C')!;
+    expect(g.time).toBe('11:50');
+  });
+});

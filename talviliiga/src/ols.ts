@@ -12,7 +12,7 @@ import type { Game, GamesData, Series } from './parser.ts';
 export const OLS_PAGE = 'https://ols.fi/jalkapallo/talviliiga/';
 const UPLOADS_BASE = 'https://ols.fi/wp-content/uploads';
 const HEADERS = { 'User-Agent': 'talviliiga-bot/2.0' };
-export const OLS_PARSER_VERSION = 1;
+export const OLS_PARSER_VERSION = 2;
 
 export interface OlsPdf {
   url: string;
@@ -243,6 +243,21 @@ function birthYear(name: string): string | null {
   return m ? `20${m[1]}` : null;
 }
 
+// "A - B", where a team name may itself contain " - " ("Ii - Futis 2017 - Kreikka 17 PAOK"):
+// try every separator and prefer the split whose both halves are registered teams,
+// then one whose both halves carry a birth year
+function splitGame(text: string, registered: string[]): [string, string] | null {
+  const seps = [...text.matchAll(/\s+-\s*|\s*-\s+/g)];
+  const splits = seps
+    .map(m => [text.slice(0, m.index).trim(), text.slice(m.index! + m[0].length).trim()] as [string, string])
+    .filter(([a, b]) => a && b);
+  if (splits.length <= 1) return splits[0] ?? null;
+  const match = makeTeamMatcher(registered);
+  const score = ([a, b]: [string, string]) =>
+    (match(a).matched ? 2 : 0) + (match(b).matched ? 2 : 0) + (birthYear(a) ? 1 : 0) + (birthYear(b) ? 1 : 0);
+  return splits.reduce((best, s) => (score(s) > score(best) ? s : best));
+}
+
 export async function parseOlsPdf(
   buf: Uint8Array, opts: { date: string; location: string; series: Series[] },
 ): Promise<{ games: Game[]; warnings: string[]; documentDate: string | null }> {
@@ -284,16 +299,22 @@ export async function parseOlsPdf(
         continue;
       }
 
-      const timeItem = row.find(i => TIME_RANGE_RE.test(i.text));
-      if (!timeItem || columns.length === 0) continue;
-      const tm = timeItem.text.match(TIME_RANGE_RE)!;
-      const time = `${tm[1].padStart(2, '0')}:${tm[2]}`;
+      // A page can hold two blocks side by side, each with its own time column
+      // ("11.20-11.40 2019 ... 11.50-12.05 ..."): a game takes the nearest time to its left
+      const timeItems = row.filter(i => TIME_RANGE_RE.test(i.text));
+      if (timeItems.length === 0 || columns.length === 0) continue;
+      const timeOf = (t: Item) => {
+        const tm = t.text.match(TIME_RANGE_RE)!;
+        return `${tm[1].padStart(2, '0')}:${tm[2]}`;
+      };
       const rowYear = row.find(i => /^20\d{2}$/.test(i.text))?.text ?? '';
 
       for (const it of row) {
-        if (it === timeItem || /^20\d{2}$/.test(it.text) || !it.text.includes('-')) continue;
-        const parts = it.text.split(/\s+-\s*|\s*-\s+/).map(s => s.trim()).filter(Boolean);
-        if (parts.length !== 2) {
+        if (timeItems.includes(it) || /^20\d{2}$/.test(it.text) || !it.text.includes('-')) continue;
+        const timeItem = timeItems.filter(t => t.x < it.x).at(-1) ?? timeItems[0];
+        const time = timeOf(timeItem);
+        const parts = splitGame(it.text, registered);
+        if (!parts) {
           warnings.push(`${opts.date} ${time}: ottelua ei saatu luettua: "${it.text}"`);
           continue;
         }
