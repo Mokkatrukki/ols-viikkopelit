@@ -1,0 +1,15 @@
+{
+  "name": "talviliiga",
+  "about": "talviliiga shows the schedule of a junior football winter league (4v4 and 5v5 tournaments): which team plays when and on which field, read from a public Google Sheet. Parents and coaches open it on a phone at the hall or before leaving home. The user interface is in Finnish. In this test copy the data is a saved copy and is not refreshed from the sheet.",
+  "person": "You are a parent of a nine-year-old player. On a Saturday morning, in a cold hall with your phone, you want to know when and on which field your child's team plays next, and who the opponent is. You have two minutes and one hand free.",
+  "documents": ["README.md"],
+  "copy": {
+    "start": ["bun", "src/app.ts"],
+    "env": { "REFRESH_MINUTES": "100000" },
+    "files": [
+      { "from": "data/tervarit.json", "to": "data/tervarit.json" },
+      { "from": "data/ols.json", "to": "data/ols.json" }
+    ]
+  },
+  "budget": { "overview": 30 }
+}
