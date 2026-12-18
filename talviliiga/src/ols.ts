@@ -12,7 +12,7 @@ import type { Game, GamesData, Series } from './parser.ts';
 export const OLS_PAGE = 'https://ols.fi/jalkapallo/talviliiga/';
 const UPLOADS_BASE = 'https://ols.fi/wp-content/uploads';
 const HEADERS = { 'User-Agent': 'talviliiga-bot/2.0' };
-export const OLS_PARSER_VERSION = 2;
+export const OLS_PARSER_VERSION = 3;
 
 export interface OlsPdf {
   url: string;
@@ -167,14 +167,15 @@ export function pickPdfs(urls: string[], days: string[]): OlsPdf[] {
 
 // ─── PDF parsing ──────────────────────────────────────────────────────────────
 
-interface Item { text: string; x: number; y: number; w: number }
+export interface PdfItem { text: string; x: number; y: number; w: number }
 
-const TIME_RANGE_RE = /^(\d{1,2})[.:]\s*(\d{2})\s*-\s*\d{1,2}[.:]\s*\d{2}$/;
+const DASH_RE = /[-–—]/;
+const TIME_RANGE_RE = /^(\d{1,2})[.:]\s*(\d{2})\s*[-–—]\s*\d{1,2}[.:]\s*\d{2}$/;
 const FIELD_HEADER_RE = /^Kenttä\s*(\d)\s*([A-H])$/i;
 
-async function pdfPages(buf: Uint8Array): Promise<Item[][]> {
+async function pdfPages(buf: Uint8Array): Promise<PdfItem[][]> {
   const pdf = await (pdfjsLib as any).getDocument({ data: buf, verbosity: 0 }).promise;
-  const pages: Item[][] = [];
+  const pages: PdfItem[][] = [];
   for (let p = 1; p <= pdf.numPages; p++) {
     const tc = await (await pdf.getPage(p)).getTextContent();
     pages.push((tc.items as any[])
@@ -185,7 +186,7 @@ async function pdfPages(buf: Uint8Array): Promise<Item[][]> {
   return pages;
 }
 
-function groupRows(items: Item[]): Item[][] {
+function groupRows(items: PdfItem[]): PdfItem[][] {
   const sorted = [...items].sort((a, b) => b.y - a.y || a.x - b.x);
   const rows: Item[][] = [];
   for (const it of sorted) {
@@ -247,7 +248,7 @@ function birthYear(name: string): string | null {
 // try every separator and prefer the split whose both halves are registered teams,
 // then one whose both halves carry a birth year
 function splitGame(text: string, registered: string[]): [string, string] | null {
-  const seps = [...text.matchAll(/\s+-\s*|\s*-\s+/g)];
+  const seps = [...text.matchAll(/\s+[-–—]\s*|\s*[-–—]\s+/g)];
   const splits = seps
     .map(m => [text.slice(0, m.index).trim(), text.slice(m.index! + m[0].length).trim()] as [string, string])
     .filter(([a, b]) => a && b);
@@ -258,9 +259,9 @@ function splitGame(text: string, registered: string[]): [string, string] | null 
   return splits.reduce((best, s) => (score(s) > score(best) ? s : best));
 }
 
-export async function parseOlsPdf(
-  buf: Uint8Array, opts: { date: string; location: string; series: Series[] },
-): Promise<{ games: Game[]; warnings: string[]; documentDate: string | null }> {
+export function parseOlsItems(
+  pages: PdfItem[][], opts: { date: string; location: string; series: Series[] },
+): { games: Game[]; warnings: string[]; documentDate: string | null } {
   const warnings: string[] = [];
   const games: Game[] = [];
   const registered = opts.series.flatMap(s => s.teams);
@@ -276,7 +277,7 @@ export async function parseOlsPdf(
   const unmatched = new Set<string>();
   let documentDate: string | null = null;
 
-  for (const items of await pdfPages(buf)) {
+  for (const items of pages) {
     const rows = groupRows(items);
     let columns: { name: string; center: number }[] = [];
     let duration = '';
@@ -303,14 +304,14 @@ export async function parseOlsPdf(
       // ("11.20-11.40 2019 ... 11.50-12.05 ..."): a game takes the nearest time to its left
       const timeItems = row.filter(i => TIME_RANGE_RE.test(i.text));
       if (timeItems.length === 0 || columns.length === 0) continue;
-      const timeOf = (t: Item) => {
+      const timeOf = (t: PdfItem) => {
         const tm = t.text.match(TIME_RANGE_RE)!;
         return `${tm[1].padStart(2, '0')}:${tm[2]}`;
       };
       const rowYear = row.find(i => /^20\d{2}$/.test(i.text))?.text ?? '';
 
       for (const it of row) {
-        if (timeItems.includes(it) || /^20\d{2}$/.test(it.text) || !it.text.includes('-')) continue;
+        if (timeItems.includes(it) || /^20\d{2}$/.test(it.text) || !DASH_RE.test(it.text)) continue;
         const timeItem = timeItems.filter(t => t.x < it.x).at(-1) ?? timeItems[0];
         const time = timeOf(timeItem);
         const parts = splitGame(it.text, registered);
@@ -337,6 +338,9 @@ export async function parseOlsPdf(
     }
   }
 
+  if (games.length === 0) {
+    warnings.push(`${opts.date}: PDF:stä ei löytynyt yhtään ottelua`);
+  }
   if (documentDate && documentDate !== opts.date) {
     warnings.push(`PDF:n päivämäärä ${documentDate} ei vastaa tiedostonimeä (${opts.date})`);
   }
@@ -345,6 +349,32 @@ export async function parseOlsPdf(
   }
   games.sort((a, b) => a.time.localeCompare(b.time) || a.field.localeCompare(b.field));
   return { games, warnings, documentDate };
+}
+
+export async function parseOlsPdf(
+  buf: Uint8Array, opts: { date: string; location: string; series: Series[] },
+): Promise<{ games: Game[]; warnings: string[]; documentDate: string | null }> {
+  return parseOlsItems(await pdfPages(buf), opts);
+}
+
+export function applyPdfParseResult(
+  pdf: OlsPdf,
+  prev: OlsPdf | undefined,
+  parsed: { games: Game[]; warnings: string[] },
+  hash: string,
+): string[] {
+  if (parsed.games.length === 0 && prev?.games?.length) {
+    Object.assign(pdf, { hash: prev.hash, games: prev.games, warnings: prev.warnings, parserVersion: prev.parserVersion });
+    return [
+      ...parsed.warnings,
+      `OLS PDF ${pdf.url}: uudelleenjäsennys ei löytänyt otteluita, pidetään aiempi versio`,
+    ];
+  }
+  pdf.hash = hash;
+  pdf.games = parsed.games;
+  pdf.warnings = parsed.warnings;
+  pdf.parserVersion = OLS_PARSER_VERSION;
+  return [];
 }
 
 // ─── Fetch + parse everything ─────────────────────────────────────────────────
@@ -365,17 +395,18 @@ export async function refreshOls(previous: OlsData | null): Promise<OlsData> {
       const res = await fetch(pdf.url, { headers: HEADERS, signal: AbortSignal.timeout(30_000) });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const buf = new Uint8Array(await res.arrayBuffer());
-      pdf.hash = createHash('sha256').update(buf).digest('hex');
-      if (prev?.hash === pdf.hash && prev.parserVersion === OLS_PARSER_VERSION && prev.games) {
+      const hash = createHash('sha256').update(buf).digest('hex');
+      if (prev?.hash === hash && prev.parserVersion === OLS_PARSER_VERSION && prev.games) {
+        pdf.hash = hash;
         pdf.games = prev.games;
         pdf.warnings = prev.warnings;
+        pdf.parserVersion = OLS_PARSER_VERSION;
       } else {
         const r = await parseOlsPdf(buf, { date: pdf.date, location: page.location, series: page.series });
-        pdf.games = r.games;
-        pdf.warnings = r.warnings;
+        const extraWarnings = applyPdfParseResult(pdf, prev, r, hash);
+        warnings.push(...extraWarnings);
         console.log(`OLS PDF ${pdf.url}: ${r.games.length} games`);
       }
-      pdf.parserVersion = OLS_PARSER_VERSION;
     } catch (e) {
       if (prev?.games) Object.assign(pdf, { hash: prev.hash, games: prev.games, warnings: prev.warnings, parserVersion: prev.parserVersion });
       warnings.push(`OLS PDF ${pdf.url}: ${e}`);
