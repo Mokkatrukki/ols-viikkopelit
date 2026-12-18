@@ -259,7 +259,7 @@ function makeIndexVars(baseUrl: string, extra: Record<string, unknown> = {}): Re
   return {
     documentTitle: title,
     metaTitle: title,
-    metaDescription: 'Kiiitos kesäkaudesta! Talviliiga: talviliiga.fly.dev',
+    metaDescription: 'Kiitos kesäkaudesta! Talviliiga: talviliiga.fly.dev',
     metaUrl: baseUrl,
     documentDate,
     groupedTeams: cachedGroupedTeams,
