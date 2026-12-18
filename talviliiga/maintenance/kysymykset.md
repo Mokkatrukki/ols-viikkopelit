@@ -2,7 +2,8 @@
 
 Tutkija kirjoitti nämä kohdista, joissa se joutui arvaamaan tai joissa kokeilija jäi jumiin. Kysy ne oikeilta käyttäjiltä
 ja kirjoita vastaus riville "Vastaus:" (saa jatkua usealle riville). Seuraava ajo lukee vastaukset ja korjaa
-käyttäjätarinat niiden mukaan. Omia kysymyksiä voi lisätä roolin alle: `### Kysymys` ja `Vastaus:`.
+käyttäjätarinat niiden mukaan. Kysymyksen sanoja saa muuttaa ja turhan kysymyksen
+poistaa. Omia kysymyksiä voi lisätä roolin alle: `### Kysymys` ja `Vastaus:`.
 
 **Älä kirjoita nimiä, yhteystietoja, asiakkaiden tietoja tai muuta, mistä ihmisen voi tunnistaa.** Kielimalli lukee vastaukset.
 

@@ -4,11 +4,14 @@
 tutkija, a maintainer on a small local model, writes this folder. Its claims are checked by a second session of the same
 model, not by a person: look at the source before you act on one.
 
+- `tarkeimmat.md`: when it is there, start here. The few faults worth fixing now, chosen and checked by a stronger agent or the owner. tutkija never writes it; whoever judges the findings keeps it short and up to date.
+- `oikaisut.md`: corrections to the map, written by the developer in plain English: "The import never runs in the browser; it is a command." Every session of tutkija reads them as true. Write one when map.md is wrong, and keep each short.
 - `map.md`: what the application is and the rules that must hold. Read the part you are going to change.
 - `findings.md`: open findings. A confirmed finding can have a wrong proposal, so read its proof. After a fix say so in the commit message with its id, and tell the person the command that marks it: `node ~/paja/tutkija/src/run.ts <project> --set M4 fixed "<commit>"`.
+- `arvioitavat.md`: what only the small model has looked at. It gathers well and judges badly. When the person asks you to go through the findings, judge these first, as that file says, and then tell the person the few that are worth doing now. Do not fix anything before they have chosen.
 - `stories.md`: who uses the application, what for, and how it went when the model tried. `stories.json`: the same stories, to edit.
-- `kysymykset.md`: questions for real users. Only people answer there.
-- `knowledge.json`, `map.md`, `findings.md` and `stories.md` are written again on every run: do not edit them.
+- `kysymykset.md`: questions for real users. Only people answer there. The words of a question may be improved, and a useless one taken out: keep the ids.
+- `knowledge.json`, `map.md`, `findings.md`, `arvioitavat.md` and `stories.md` are written again on every run: do not edit them.
 
 ## Reviewing the stories (when the person asks for it)
 

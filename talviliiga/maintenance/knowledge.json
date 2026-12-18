@@ -2802,7 +2802,7 @@
    "actual": "An en-dash time range makes every game row in that block yield no games and no warning, and the empty result replaces the stored games for that day.",
    "proposal": "In src/ols.ts: change TIME_RANGE_RE to /^(\\d{1,2})[.:]\\s*(\\d{2})\\s*[-–—]\\s*\\d{1,2}[.:]\\s*\\d{2}$/ (and splitGame's separator regex at src/ols.ts:250 likewise), and when timeItems.length === 0 but the row contains items with '-' that are not headers/years, push a warning naming the row instead of silently continuing.",
    "breaks": "S26",
-   "status": "open",
+   "status": "fixed",
    "check": {
     "verdict": "confirmed",
     "evidence": "proven",
@@ -2825,7 +2825,12 @@
    "first": "2026-12-16T21:08:05.842Z",
    "last": "2026-12-16T21:08:05.842Z",
    "seen": 1,
-   "history": []
+   "history": [
+    {
+     "at": "2026-12-18T18:30:47.127Z",
+     "what": "open -> fixed: b532581"
+    }
+   ]
   },
   {
    "id": "M19",
