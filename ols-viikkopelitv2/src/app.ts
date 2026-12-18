@@ -255,11 +255,11 @@ function redirect(location: string): Response {
 
 function makeIndexVars(baseUrl: string, extra: Record<string, unknown> = {}): Record<string, unknown> {
   const documentDate = gamesData?.documentDate ?? '';
-  const title = documentDate ? `OLS Viikkopelit - ${documentDate}` : 'OLS Viikkopelit';
+  const title = 'OLS Viikkopelit';
   return {
     documentTitle: title,
     metaTitle: title,
-    metaDescription: 'OLS:n viikkopelien otteluohjelma',
+    metaDescription: 'Kiiitos kesäkaudesta! Talviliiga: talviliiga.fly.dev',
     metaUrl: baseUrl,
     documentDate,
     groupedTeams: cachedGroupedTeams,
@@ -499,16 +499,9 @@ const server = Bun.serve({
 
     let res: Response;
     if (p === '/') res = await handleHome(req);
-    else if (p.startsWith('/date/')) res = redirect('/');
-    else {
-      const baseTeamM = p.match(/^\/base-team\/(.+)$/);
-      if (baseTeamM) res = await handleBaseTeam(req, decodeURIComponent(baseTeamM[1]));
-      else {
-        const teamM = p.match(/^\/team\/(.+)$/);
-        if (teamM) res = await handleTeam(req, decodeURIComponent(teamM[1]));
-        else res = new Response('Not Found', { status: 404 });
-      }
-    }
+    // Season is over: old team and date links go to the front page
+    else if (/^\/(date|team|base-team)\//.test(p)) res = redirect('/');
+    else res = new Response('Not Found', { status: 404 });
 
     if (res.status === 200 && res.headers.get('content-type')?.includes('text/html')) {
       recordVisit(sid);

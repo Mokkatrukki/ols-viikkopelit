@@ -35,205 +35,33 @@
         footer { background: #1e293b; color: #cbd5e1; text-align: center; padding: 1rem; margin-top: 3rem; font-size: 0.875rem; }
         footer a { color: #4ade80; }
 
-        /* Team selector */
-        .selector-label { display: block; font-size: 1.125rem; font-weight: 500; color: #166534; margin-bottom: 0.5rem; }
-        .selector-wrap { position: relative; width: 100%; margin-bottom: 1.5rem; }
-        .selector-input { width: 100%; padding: 0.75rem; padding-right: 2.5rem; border: 1px solid #cbd5e1; border-radius: 0.5rem; font-size: 1rem; background: white; cursor: pointer; }
-        .selector-input:focus { outline: 2px solid #22c55e; outline-offset: -1px; }
-        .selector-arrow { position: absolute; right: 0.75rem; top: 50%; transform: translateY(-50%); pointer-events: none; color: #475569; }
-        .dropdown { position: absolute; top: 100%; left: 0; right: 0; margin-top: 0.25rem; background: white; border: 1px solid #cbd5e1; border-radius: 0.5rem; max-height: 20rem; overflow-y: auto; box-shadow: 0 10px 15px -3px rgb(0 0 0 / .1); z-index: 50; display: none; }
-        .dropdown.open { display: block; }
-        .opt { padding: 0.75rem; cursor: pointer; border-bottom: 1px solid #f1f5f9; }
-        .opt:hover { background: #f0fdf4; }
-        .opt:last-child { border-bottom: none; }
-        .opt.selected { background: #dcfce7; font-weight: 600; }
-        .opt.base-team { font-weight: 700; color: #166534; }
-        .opt.subteam { padding-left: 2rem; color: #475569; }
-        .opt.hidden { display: none; }
-
-        /* Game cards */
-        .games-list { display: flex; flex-direction: column; gap: 1.5rem; }
-        .game-card { background: white; padding: 1.25rem; border-radius: 0.5rem; box-shadow: 0 20px 25px -5px rgb(0 0 0 / .1); border: 1px solid #16a34a; }
-        .game-card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.75rem; }
-        .game-date { font-size: 1.125rem; font-weight: 700; color: #334155; }
-        .game-time { font-size: 1.25rem; font-weight: 700; color: #15803d; }
-        .game-location { font-size: 0.875rem; color: #475569; text-align: right; }
-        .game-field { font-size: 1.125rem; font-weight: 600; color: #334155; text-align: right; }
-        .game-matchup { margin-bottom: 0.5rem; }
-        .game-matchup span.me { font-weight: 700; color: #15803d; }
-        .game-matchup span.opp { color: #334155; }
-        .game-meta { font-size: 0.875rem; color: #475569; margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid #e2e8f0; }
-
-        .break-card { background: white; padding: 1rem; border-radius: 0.5rem; box-shadow: 0 4px 6px -1px rgb(0 0 0 / .1); display: flex; align-items: center; justify-content: center; text-align: center; }
-        .break-label { font-size: 0.875rem; font-weight: 600; color: #166534; text-transform: uppercase; letter-spacing: 0.025em; margin-bottom: 0.25rem; }
-        .break-duration { font-size: 1.5rem; font-weight: 700; color: #15803d; }
-
-        .empty-state { text-align: center; color: #64748b; margin-top: 2.5rem; font-size: 1.125rem; }
-
-        /* No data state */
+        /* Season end notice */
         .no-data { text-align: center; padding: 3rem 1rem; }
         .no-data h2 { font-size: 1.5rem; font-weight: 600; color: #166534; margin-bottom: 1rem; }
         .no-data p { color: #475569; margin-bottom: 1.5rem; }
-        .refresh-btn { background: #15803d; color: white; border: none; padding: 0.75rem 1.5rem; border-radius: 0.5rem; font-size: 1rem; font-weight: 600; cursor: pointer; }
-        .refresh-btn:hover { background: #166534; }
-        .refresh-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+        .link-btn { display: inline-block; background: #15803d; color: white; text-decoration: none; padding: 0.75rem 1.5rem; border-radius: 0.5rem; font-weight: 600; }
+        .link-btn:hover { background: #166534; }
     </style>
 </head>
 
 <body>
     <div class="container">
         <header>
-            <h1>OLS Viikkopelit<% if (documentDate) { %> - <%= documentDate %><% } %></h1>
+            <h1>OLS Viikkopelit</h1>
         </header>
 
         <main>
-            <% if (!hasData) { %>
-                <div class="no-data">
-                    <h2>Ei otteluohjelmaa</h2>
-                    <p>Viikkopelit-PDF:ää ei ole vielä haettu.</p>
-                    <button class="refresh-btn" onclick="doRefresh(this)">Hae viikkopelit</button>
-                    <p id="refresh-status" style="margin-top:1rem;color:#475569;"></p>
-                </div>
-            <% } else { %>
-                <label class="selector-label">Valitse joukkue:</label>
-                <div class="selector-wrap">
-                    <input type="text" id="teamSearch" class="selector-input" placeholder="-- Kaikki joukkueet --" autocomplete="off" value="<%= selectedTeam ? selectedTeam : '' %>">
-                    <span class="selector-arrow">▼</span>
-                    <div id="teamDropdown" class="dropdown">
-                        <div class="opt" data-value="">-- Kaikki joukkueet --</div>
-                        <% groupedTeams.forEach(group => { %>
-                            <% group.baseTeams.forEach(bt => { %>
-                                <div class="opt base-team" data-value="base-team:<%= bt.name %>" data-fullname="<%= bt.name %>" data-search="<%= bt.name.toLowerCase() %>">● <%= bt.name %></div>
-                                <% bt.subteams.forEach(sub => { %>
-                                    <% const suffix = sub.substring(bt.name.length).trim(); %>
-                                    <div class="opt subteam <%= selectedTeam === sub ? 'selected' : '' %>" data-value="<%= sub %>" data-fullname="<%= sub %>" data-search="<%= sub.toLowerCase() %> <%= suffix.toLowerCase() %>"><%= bt.name %> - <%= suffix %></div>
-                                <% }); %>
-                            <% }); %>
-                            <% group.individualTeams.forEach(team => { %>
-                                <div class="opt <%= selectedTeam === team ? 'selected' : '' %>" data-value="<%= team %>" data-fullname="<%= team %>" data-search="<%= team.toLowerCase() %>"><%= team %></div>
-                            <% }); %>
-                        <% }); %>
-                    </div>
-                </div>
-
-                <script>
-                    const inp = document.getElementById('teamSearch');
-                    const dd = document.getElementById('teamDropdown');
-
-                    inp.addEventListener('click', () => { dd.classList.toggle('open'); inp.select(); });
-                    inp.addEventListener('focus', () => setTimeout(() => inp.select(), 10));
-                    inp.addEventListener('input', () => {
-                        const q = inp.value.toLowerCase().trim();
-                        dd.classList.add('open');
-                        dd.querySelectorAll('.opt').forEach(o => {
-                            const s = o.getAttribute('data-search') || '';
-                            o.classList.toggle('hidden', q !== '' && !s.includes(q));
-                        });
-                    });
-                    dd.addEventListener('click', e => {
-                        const o = e.target.closest('.opt');
-                        if (!o) return;
-                        const val = o.getAttribute('data-value');
-                        const full = o.getAttribute('data-fullname');
-                        inp.value = val ? (full || '') : '';
-                        if (!val) inp.placeholder = '-- Kaikki joukkueet --';
-                        dd.classList.remove('open');
-                        if (!val) {
-                            window.location.href = '/';
-                        } else if (val.startsWith('base-team:')) {
-                            window.location.href = '/base-team/' + encodeURIComponent(val.slice('base-team:'.length));
-                        } else {
-                            window.location.href = '/team/' + encodeURIComponent(val);
-                        }
-                    });
-                    document.addEventListener('click', e => {
-                        if (!inp.contains(e.target) && !dd.contains(e.target)) dd.classList.remove('open');
-                    });
-                </script>
-
-                <% if (selectedTeam && gamesForTeam && gamesForTeam.length > 0) { %>
-                    <h2 style="font-size:1.5rem;font-weight:600;color:#166534;margin-bottom:1rem;text-align:center;">
-                        <% if (teamNameSplit && teamNameSplit.parent && teamNameSplit.subteam) { %>
-                            <a href="/base-team/<%= encodeURIComponent(teamNameSplit.parent) %>" style="color:#15803d;text-decoration:underline;"><%= teamNameSplit.parent %></a> / <%= teamNameSplit.subteam %> - Otteluohjelma
-                        <% } else { %>
-                            <%= selectedTeam %> - Otteluohjelma
-                        <% } %>
-                    </h2>
-
-                    <div class="games-list">
-                        <% gamesForTeam.forEach((game, idx) => { %>
-                            <% if (game.breakDurationMinutes && game.breakDurationMinutes > 0) { %>
-                                <div class="break-card">
-                                    <div>
-                                        <div class="break-label">Tauko</div>
-                                        <div class="break-duration"><%= game.breakDurationMinutes %> min</div>
-                                    </div>
-                                </div>
-                            <% } %>
-                            <div class="game-card">
-                                <div class="game-card-header">
-                                    <div>
-                                        <div class="game-date"><%= game.fullDate || game.date %></div>
-                                        <div class="game-time"><%= game.time %></div>
-                                    </div>
-                                    <div>
-                                        <div class="game-location"><%= game.location %></div>
-                                        <div class="game-field"><%= game.field %></div>
-                                    </div>
-                                </div>
-                                <div class="game-matchup">
-                                    <span class="me"><%= selectedTeam %></span> vs <span class="opp"><%= game.opponent %></span>
-                                </div>
-                                <div class="game-meta">
-                                    <strong>Pelimuoto:</strong> <%= game.gameType %> &middot; <strong>Kesto:</strong> <%= game.gameDuration %>
-                                </div>
-                                <% const fieldImg = fieldMapData[game.field]; if (fieldImg) {
-                                   const nameNoExt = fieldImg.src.replace(/\.[^.]+$/, '');
-                                   const isFirst = idx === 0; %>
-                                <div style="margin-top:1rem;border-radius:8px;overflow:hidden;aspect-ratio:<%= fieldImg.width %>/<%= fieldImg.height %>;">
-                                    <picture>
-                                        <source srcset="<%= nameNoExt %>-336w.webp 336w, <%= nameNoExt %>-504w.webp 504w, <%= nameNoExt %>-672w.webp 672w"
-                                                sizes="(max-width:480px) calc(100vw - 5rem), (max-width:768px) calc(80vw - 5rem), calc(48rem - 6rem)" type="image/webp">
-                                        <img src="<%= fieldImg.src %>" alt="Kenttäkartta - <%= game.field %>"
-                                             width="<%= fieldImg.width %>" height="<%= fieldImg.height %>"
-                                             style="width:100%;height:auto;display:block;"
-                                             loading="<%= isFirst ? 'eager' : 'lazy' %>"
-                                             decoding="<%= isFirst ? 'sync' : 'async' %>"
-                                             <%- isFirst ? 'fetchpriority="high"' : '' %>>
-                                    </picture>
-                                </div>
-                                <% } %>
-                            </div>
-                        <% }); %>
-                    </div>
-                <% } else if (selectedTeam) { %>
-                    <p class="empty-state">Ei pelejä valitulle joukkueelle.</p>
-                <% } else { %>
-                    <p class="empty-state">Valitse joukkue nähdäksesi otteluohjelman.</p>
-                <% } %>
-            <% } %>
+            <div class="no-data">
+                <h2>Kiiitos kesäkaudesta!</h2>
+                <p>OLS Viikkopelit ovat tältä kaudelta ohi.</p>
+                <p>Talviliigan otteluohjelmat löydät täältä:</p>
+                <a class="link-btn" href="https://talviliiga.fly.dev">talviliiga.fly.dev</a>
+            </div>
         </main>
     </div>
 
     <footer>
-        <p>Epävirallinen OLS Viikkopelit -työkalu.
-        <% if (lastUpdated) { %> Päivitetty: <%= new Date(lastUpdated).toLocaleString('fi-FI') %>.<% } %>
-        &nbsp;<a href="/admin">Admin</a></p>
+        <p>Epävirallinen OLS Viikkopelit -työkalu.</p>
     </footer>
-
-    <script>
-        function doRefresh(btn) {
-            btn.disabled = true;
-            btn.textContent = 'Haetaan...';
-            const status = document.getElementById('refresh-status');
-            fetch('/api/refresh', { method: 'POST' })
-                .then(r => r.json())
-                .then(d => {
-                    if (d.ok) { status.textContent = d.message; setTimeout(() => window.location.reload(), 1000); }
-                    else { status.textContent = 'Virhe: ' + d.message; btn.disabled = false; btn.textContent = 'Hae viikkopelit'; }
-                })
-                .catch(e => { status.textContent = 'Verkkovirhe: ' + e; btn.disabled = false; btn.textContent = 'Hae viikkopelit'; });
-        }
-    </script>
 </body>
 </html>
