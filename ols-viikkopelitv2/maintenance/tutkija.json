@@ -1,0 +1,16 @@
+{
+  "name": "ols-viikkopelitv2",
+  "about": "OLS viikkopelit v2 shows the weekly junior football games of the club OLS (Oulu): which team plays when, on which field and against whom, parsed from the PDF the club publishes on ols.fi. Parents and coaches open it on a phone. /admin shows usage and can refresh the data. Bun, TypeScript, EJS, no database: data/games.json is the parsed PDF. The user interface is in Finnish. This is a test copy: the data is the saved games.json and it is not refreshed from ols.fi (there is no network), so a refresh fails on purpose.",
+  "person": "You are a parent of an eight-year-old player. On a weekday evening or on the way to the field you want to know when and where your child's team plays this week and who the opponent is. You use your phone with one hand and have a minute.",
+  "documents": [],
+  "hide": [],
+  "notDescribing": [],
+  "copy": {
+    "start": [
+      "bun",
+      "src/app.ts"
+    ],
+    "env": {},
+    "health": "/health"
+  }
+}

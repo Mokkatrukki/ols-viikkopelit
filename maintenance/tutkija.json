@@ -1,0 +1,39 @@
+{
+  "name": "ols-viikkopelit",
+  "about": "The first version (v1) of the junior football league's weekly match schedules for phones: an Express app that parses the league's Excel/PDF schedules and shows each team's games. Deployed on Fly.io. The same repository holds ols-viikkopelitv2/ and talviliiga/, which have their own maintenance targets and are hidden here.",
+  "person": "A parent or a junior coach on a phone at the side of the pitch or at home, who wants to see quickly when and where their team plays this week. Little time, no login.",
+  "documents": [
+    "CLAUDE.md",
+    "README.md"
+  ],
+  "hide": [
+    "admin_app/persistent_app_files",
+    "persistent_app_files",
+    "talviliiga",
+    "ols-viikkopelitv2",
+    "dist"
+  ],
+  "notDescribing": [],
+  "copy": {
+    "start": [
+      "npm",
+      "run",
+      "start"
+    ],
+    "env": {
+      "API_ACCESS_KEY": "tutkija-test-value-not-a-secret"
+    },
+    "health": "/health",
+    "setup": [
+      [
+        "npx",
+        "tsc"
+      ],
+      [
+        "npm",
+        "run",
+        "build:css:once"
+      ]
+    ]
+  }
+}

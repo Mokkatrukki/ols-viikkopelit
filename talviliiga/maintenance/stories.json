@@ -1,0 +1,258 @@
+{
+  "note": "Who uses the application and what for. Collected by tutkija; you may change, add and remove stories here, and it keeps your changes. Leave the id out of a new one. by: who vouches for a story: user (a real user said it), owner, claude. Without it a changed story is the owner's.",
+  "roles": [
+    {
+      "name": "Parent",
+      "who": "Parent or grandparent of a Tervarit Juniorit or OLS Talviliiga team; Finnish speaker, opens the site on a phone at the hall (Kempele Areena / Pörhö Areena) or before leaving home, on tournament days and in between. Knows only their own child's team name.",
+      "wants": "To know when their team plays next, against whom, on which field, and where that field is, so they can plan travel, be early enough, and find the right field at the hall.",
+      "may": "Browse the public front page, search/pick a team, see game cards with time, opponent, field, break lengths and field-map images, see upcoming tournament days, save/remove favourite teams in the browser, open past game days. Cannot edit any data and has no admin view.",
+      "sources": [
+        "README.md:3",
+        "views/index.ejs:120",
+        "public/js/favs.js:4"
+      ]
+    },
+    {
+      "name": "Coach / team leader",
+      "who": "Coach or adult team leader responsible for a base team that fields several subteams (e.g. a 2017-born base team with EP/VP groups). Wants the big picture for a tournament day: when to bring everyone, when the day ends.",
+      "wants": "One page showing when each of their subteams plays on the next tournament day, the first kickoff and the last finish of the day.",
+      "may": "Same as parents, plus the base-team portal that lists all subteams with their next day, times and game counts. Can save the whole base team (not a single subteam) as a favourite. Cannot edit data.",
+      "sources": [
+        "views/base_team_portal.ejs:39",
+        "src/app.ts:512",
+        "src/app.ts:470"
+      ]
+    },
+    {
+      "name": "Site owner / admin",
+      "who": "The volunteer who built and runs the unofficial site (feedback address leohoitaa@gmail.com). Uses /admin, on a phone or computer, to watch whether the data still matches the sources.",
+      "wants": "To see when the data was last refreshed per source, to check parser warnings and skipped blocks, to force an immediate refresh, and to see how many people visit.",
+      "may": "Open /admin (no login, just noindex), press the 'Hae nyt' refresh button, see parser warnings, unmatched OLS team names, per-day game counts and the 30-day visitor chart. Cannot edit the source sheet or the data by hand through the UI.",
+      "sources": [
+        "views/admin.ejs:38",
+        "README.md:18",
+        "src/app.ts:534"
+      ]
+    }
+  ],
+  "stories": [
+    {
+      "id": "U1",
+      "role": "Parent",
+      "goal": "I want to check when my child's team plays next and on which field, so that I know what time to leave home and where to go at the hall.",
+      "start": "/",
+      "result": "The parent picks their team from the search/dropdown and sees the next tournament day's game cards: time, opponent, location, field, game duration, and break lengths between games.",
+      "from": "document",
+      "weight": "main",
+      "sources": [
+        "README.md:3",
+        "views/index.ejs:120",
+        "views/index.ejs:169",
+        "src/app.ts:436"
+      ]
+    },
+    {
+      "id": "U2",
+      "role": "Parent",
+      "goal": "I want to see where our field is at the arena before the game, so that we don't wander around the hall looking for the right pitch.",
+      "start": "/team/Tervarit P10 (2017)",
+      "result": "Game cards for known venues (Kempele Areena 1–4, Pörhö Areena 1A–2D) show the field-map image under the game.",
+      "from": "code",
+      "weight": "main",
+      "sources": [
+        "src/app.ts:254",
+        "views/index.ejs:188"
+      ]
+    },
+    {
+      "id": "U3",
+      "role": "Parent",
+      "goal": "I want my family's teams to be right there when I open the page, so that I don't have to search for the team name every time.",
+      "start": "/team/Tervarit P10 (2017)",
+      "result": "After pressing '☆ Muista etusivulle' on the team page, the team appears in the 'Omat joukkueet' box on the front page with its next game day, location and first game time, and the button shows '★ Etusivulla'.",
+      "from": "code",
+      "weight": "main",
+      "sources": [
+        "views/index.ejs:149",
+        "public/js/favs.js:10",
+        "src/app.ts:485"
+      ]
+    },
+    {
+      "id": "U4",
+      "role": "Parent",
+      "goal": "I want to see when the whole next tournament round takes place at our arena, so that I can plan which weekend we go to the hall.",
+      "start": "/",
+      "result": "The front page lists upcoming tournament days as cards: date, organizer (Tervarit/OLS), game format, location, kiosk team, series, and whether the schedule is published or still coming.",
+      "from": "document",
+      "weight": "normal",
+      "sources": [
+        "views/index.ejs:212",
+        "src/app.ts:371"
+      ]
+    },
+    {
+      "id": "U5",
+      "role": "Parent",
+      "goal": "I want to know which team runs the kiosk at the next tournament day, so that we can support them or buy something.",
+      "start": "/",
+      "result": "The day cards and team schedule section headers show 'Kioski: <team>' for days where the sheet names a kiosk team.",
+      "from": "code",
+      "weight": "rare",
+      "sources": [
+        "views/index.ejs:219",
+        "views/index.ejs:161",
+        "README.md:14"
+      ]
+    },
+    {
+      "id": "U6",
+      "role": "Parent",
+      "goal": "I want to drop a team from my front page, for example when my younger child's team season is over.",
+      "start": "/",
+      "result": "Each saved team has a '×' remove button; pressing it takes the team off the front page and it stays removed on the next visit.",
+      "from": "code",
+      "weight": "normal",
+      "sources": [
+        "public/js/favs.js:48",
+        "views/index.ejs:46"
+      ]
+    },
+    {
+      "id": "U7",
+      "role": "Parent",
+      "goal": "I want to look back at how a past tournament day went, so that I can see the earlier games of the season.",
+      "start": "/team/Tervarit P10 (2017)",
+      "result": "The 'Näytä myös menneet pelipäivät' link on the team page shows earlier game days too, and can be switched back off.",
+      "from": "code",
+      "weight": "normal",
+      "sources": [
+        "views/index.ejs:201",
+        "src/app.ts:446"
+      ]
+    },
+    {
+      "id": "U8",
+      "role": "Parent",
+      "goal": "I want to know whether next week's tournament schedule is out yet, so that I don't keep checking the page for games that aren't published.",
+      "start": "/",
+      "result": "A team page for a day whose schedule isn't published shows 'Otteluohjelma julkaistaan myöhemmin', and the front-page day cards carry an 'Otteluohjelma julkaistaan myöhemmin' badge until the games are in.",
+      "from": "code",
+      "weight": "normal",
+      "sources": [
+        "views/index.ejs:165",
+        "views/index.ejs:226"
+      ]
+    },
+    {
+      "id": "U9",
+      "role": "Parent",
+      "goal": "I want to reach my team's schedule even when someone shared a wrong or outdated link, so that I still end up with the right page.",
+      "start": "/team/Ei%20olemassa",
+      "result": "A team link that doesn't match any team shows a 'Joukkuetta \"...\" ei löytynyt' message with the team search still available, and a saved favourite whose team has left the season shows 'Ei tällä kaudella' on the front page.",
+      "from": "code",
+      "weight": "rare",
+      "sources": [
+        "src/app.ts:439",
+        "public/js/favs.js:34"
+      ]
+    },
+    {
+      "id": "U10",
+      "role": "Coach / team leader",
+      "goal": "I want one page that tells me when all our age groups play on the next tournament day, so that I know when to be at the hall and when the day is finally over.",
+      "start": "/base-team/Tervarit P10 (2017)",
+      "result": "The base-team portal header shows the next game day with the first kickoff and last finish, and each subteam card shows its date, location, series, first game time, last end time and number of games.",
+      "from": "code",
+      "weight": "main",
+      "sources": [
+        "views/base_team_portal.ejs:39",
+        "src/app.ts:470",
+        "src/app.ts:512"
+      ]
+    },
+    {
+      "id": "U11",
+      "role": "Coach / team leader",
+      "goal": "I want to keep the whole base team on my front page, not just one age group, so that I see our club's day at a glance each time I open the site.",
+      "start": "/base-team/Tervarit P10 (2017)",
+      "result": "The star button on the base-team portal saves the base team; the front page then shows one card for the whole base team with the next day's times per subteam.",
+      "from": "code",
+      "weight": "normal",
+      "sources": [
+        "views/base_team_portal.ejs:43",
+        "src/app.ts:485",
+        "public/js/favs.js:39"
+      ]
+    },
+    {
+      "id": "U12",
+      "role": "Site owner / admin",
+      "goal": "I want to check that the schedule shown to parents is actually current, so that I know parents aren't looking at stale information.",
+      "start": "/admin",
+      "result": "The admin page shows the last-updated time, per-source update times and game counts (Tervarit sheet and OLS), plus the total games, series, teams and season.",
+      "from": "document",
+      "weight": "main",
+      "sources": [
+        "README.md:18",
+        "views/admin.ejs:45",
+        "src/app.ts:534"
+      ]
+    },
+    {
+      "id": "U13",
+      "role": "Site owner / admin",
+      "goal": "I want to pull in the newest schedule right away, for example the morning a new round of games is published, instead of waiting for the automatic refresh.",
+      "start": "/admin",
+      "result": "Pressing 'Hae nyt' fetches the Google Sheet and the OLS page/PDFs immediately and reports what came in (game and day counts per source) or an error.",
+      "from": "document",
+      "weight": "normal",
+      "sources": [
+        "README.md:24",
+        "views/admin.ejs:41",
+        "src/app.ts:595"
+      ]
+    },
+    {
+      "id": "U14",
+      "role": "Site owner / admin",
+      "goal": "I want to see when the parsers had trouble with the source data, so that I can fix the sheet or the scraper before parents see wrong schedules.",
+      "start": "/admin",
+      "result": "The admin page lists parser warnings (skipped out-of-season or duplicate blocks, unmatched OLS team names) and per-day published game counts for every tournament day.",
+      "from": "document",
+      "weight": "normal",
+      "sources": [
+        "README.md:18",
+        "README.md:51",
+        "views/admin.ejs:66"
+      ]
+    },
+    {
+      "id": "U15",
+      "role": "Site owner / admin",
+      "goal": "I want to see whether the tool is actually being used, especially on tournament days, so that I know it earns its keep.",
+      "start": "/admin",
+      "result": "The admin page shows today's visits and unique visitors plus a 30-day bar chart of visits and unique visitors per day.",
+      "from": "code",
+      "weight": "normal",
+      "sources": [
+        "views/admin.ejs:83",
+        "src/app.ts:558"
+      ]
+    },
+    {
+      "id": "U16",
+      "role": "Site owner / admin",
+      "goal": "I want to know when a refresh goes wrong, so that I don't mistake a failing source for unchanged data.",
+      "start": "/admin",
+      "result": "A failed refresh reports an error status on the admin page (and the old data is kept rather than replaced), while the health endpoint /health still reports the game count.",
+      "from": "document",
+      "weight": "rare",
+      "sources": [
+        "src/app.ts:187",
+        "src/app.ts:595",
+        "src/app.ts:589"
+      ]
+    }
+  ]
+}

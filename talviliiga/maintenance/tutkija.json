@@ -6,6 +6,7 @@
   "copy": {
     "start": ["bun", "src/app.ts"],
     "env": { "REFRESH_MINUTES": "100000" },
+    "pages": ["/admin", "/team/KKP%20Sininen", "/base-team/Tervarit%2020"],
     "files": [
       { "from": "data/tervarit.json", "to": "data/tervarit.json" },
       { "from": "data/ols.json", "to": "data/ols.json" }
