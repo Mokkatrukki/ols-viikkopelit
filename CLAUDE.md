@@ -1,14 +1,14 @@
 # ols-viikkopelit
 
 Junioriliigan otteluohjelmat vanhemmille ja valmentajille puhelimella. Yksi repo (GitHub `Mokkatrukki/ols-viikkopelit`),
-kolme sovellusta, kukin Fly.io:ssa:
+kaksi sovellusta, kukin Fly.io:ssa:
 
 | Kansio | Mitä | Tutkija |
 |---|---|---|
-| juuri (`src/`, `admin_app/`, `parser-service/`) | v1, vanha (viimeisin muutos 2025-09): v2 korvasi sen samassa Fly-sovelluksessa `ols-viikkopelit`. Ei kehitetä. | ei |
 | `ols-viikkopelitv2/` | v2, nykyinen: Bun + EJS, PDF:n haku ja jäsennys (`fetch`, `parse`) | `ols-viikkopelitv2/maintenance/` |
 | `talviliiga/` | talviliigan ohjelma julkisesta Google Sheetistä (Bun) | `talviliiga/maintenance/` |
 
+Vanha v1 (juuressa) poistettiin 2026-12-18, historia tagissa `v1-viimeinen`.
 Lue kunkin sovelluksen README ennen muutosta. `fly deploy` vain käyttäjän pyynnöstä.
 
 <!-- tehdas:alku -->
